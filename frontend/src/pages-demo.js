@@ -81,7 +81,7 @@ function renew(row) {
   next.setUTCDate(Math.min(date, last))
   row.next_renewal_date = next.toISOString().slice(0, 10)
 }
-export async function demoApi(path, method, data) {
+export async function demoApi(path, method = 'GET', data) {
   const url = new URL(path, 'https://demo.invalid')
   const [, kind, id, action] = url.pathname.split('/')
   if (kind === 'dashboard') return dashboard(id)
