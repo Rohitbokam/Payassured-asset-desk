@@ -1,5 +1,7 @@
 # Asset Desk
 
+[Open the live demo](https://rohitbokam.github.io/Payassured-asset-desk/) on GitHub Pages. The demo uses fictional data and resets on reload. To run the full Flask and PostgreSQL app, follow the local setup below.
+
 Asset Desk keeps track of employees, company hardware and recurring software costs. It was built for the PayAssured full-stack internship assignment and uses fictional seed data.
 
 ## What's included
@@ -98,4 +100,4 @@ curl -X POST http://localhost:5000/employees -H 'Content-Type: application/json'
 
 Calculation tests: `python -m unittest discover -s tests`. For database integration checks, first create a separate database named `assetdesk_test`, then set `TEST_DATABASE_URL` to its URL and run the same command. The test suite initializes, clears and reseeds only that dedicated database.
 
-This is a local demonstration without user accounts, payment processing or live deployment. Do not expose it publicly with real inventory or employee data.
+The full-stack app runs locally and does not include user accounts or payment processing. Do not expose it publicly with real inventory or employee data.
