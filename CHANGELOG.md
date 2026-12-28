@@ -8,3 +8,8 @@
 - Added regression tests and a dedicated PostgreSQL integration check in CI. See README for the reproducible scenario.
 
 Verified locally: the Node demo suite and Python calculation suite. PostgreSQL integration tests require the dedicated test database; consult CI for actual results. This is an AI-assisted maintenance update, not evidence of production adoption.
+
+### Follow-up browser smoke test
+
+- Fixed a rendering crash discovered by opening employee details in the published demo: the previous empty result could render before the new fetch completed. Responses are now keyed to their query and refresh version.
+- Added a visible employee search box, supporting name, employee code and email. Added tests covering stale results during selection and refresh.
