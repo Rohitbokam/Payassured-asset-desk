@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client'
 import { fields, assetCategories, assetStatuses, subCategories, cycles } from './fields'
 import './style.css'
 import { demoApi } from './pages-demo.js'
+import { currentRequest, visibleState } from './request-state.js'
 
 const isDemo = import.meta.env.MODE === 'demo'
 
@@ -22,18 +23,19 @@ async function api(path, method = 'GET', data) {
 }
 
 function useData(paths, version = 0) {
-  const key = JSON.stringify(paths)
+  const key = currentRequest(paths, version)
   const [state, set] = useState({ loading: true })
   useEffect(() => {
     let current = true
-    set({ loading: true })
-    Promise.all(JSON.parse(key).map(path => api(path))).then(
-      data => { if (current) set({ data }) },
-      error => { if (current) set({ error: error.message }) },
+    set({ key, loading: true })
+    Promise.all(JSON.parse(key)[0].map(path => api(path))).then(
+      data => { if (current) set({ key, data }) },
+      error => { if (current) set({ key, error: error.message }) },
     )
     return () => { current = false }
-  }, [key, version])
-  return state
+  }, [key])
+  // Effects run after rendering; do not render an old response with new inputs.
+  return visibleState(state, key)
 }
 
 function Content({ state, children }) {
@@ -146,10 +148,11 @@ function Dashboard() {
 
 function Employees() {
   const [department, setDepartment] = useState('')
+  const [search, setSearch] = useState('')
   const [selected, setSelected] = useState(null)
   const [version, setVersion] = useState(0)
   const [notice, setNotice] = useState('')
-  const state = useData(['/employees', '/employees?' + new URLSearchParams({ department })], version)
+  const state = useData(['/employees', '/employees?' + new URLSearchParams({ department, search })], version)
   const details = useData(selected ? ['/employees/' + selected] : [], version)
   async function save(data) {
     await api('/employees' + (selected ? '/' + selected : ''), selected ? 'PATCH' : 'POST', data)
@@ -159,13 +162,15 @@ function Employees() {
   }
   return <><PageHead tag="People" title="Employees" />
     {notice && <p className="success" role="status">{notice}</p>}
-    <Content state={state}>{(all, employees) => <section className="panel">
+    <section className="panel">
+      <div className="filters"><label>Search employees<input type="search" value={search} placeholder="Name, ID or email" onChange={e => setSearch(e.target.value)} /></label></div>
+      <Content state={state}>{(all, employees) => <>
       <div className="filters"><Select label="Department" items={[...new Set(all.map(e => e.department))].sort()} value={department} onChange={setDepartment} /></div>
       <Table headers={['ID', 'Name', 'Email', 'Department', 'Status', '']} rows={employees.map(e => [
         e.id, e.employee_id, e.employee_name, e.email, e.department, <Badge>{e.employment_status}</Badge>,
         <button className="secondary" onClick={() => { setNotice(''); setSelected(e.id) }}>View / edit</button>,
       ])} />
-    </section>}</Content>
+    </>}</Content></section>
     <section className="panel"><h2>{selected ? 'Employee details' : 'Add employee'}</h2>
       {selected ? <Content state={details}>{employee => <>
         <Form key={selected + ':' + version} definitions={fields.employees} record={employee} onSave={save} />
