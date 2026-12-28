@@ -26,22 +26,9 @@ jobs:
       - name: Build the React demo
         working-directory: frontend
         run: |
-          python - <<'PY'
-          from pathlib import Path
-          entry = Path('src/main.jsx')
-          source = entry.read_text()
-          marker = "  const response = await fetch('/api' + path, {"
-          assert source.count(marker) == 1, 'Frontend API entry point changed'
-          start = source.index('async function api(')
-          end = source.index('function useData(', start)
-          source = "import { demoApi as api } from './pages-demo.js'\n" + source[:start] + source[end:]
-          marker = '<main>'
-          assert source.count(marker) == 1
-          source = source.replace(marker, '<main><p className="panel muted">Demo with fictional data. Changes stay in this tab and reset on reload. No backend is connected.</p>')
-          entry.write_text(source)
-          PY
           npm ci
-          npm run build -- --base ./
+          npm test
+          npm run build -- --mode demo --base ./
       - uses: actions/upload-pages-artifact@v3
         with:
           path: frontend/dist

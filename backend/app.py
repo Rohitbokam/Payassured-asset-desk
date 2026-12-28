@@ -302,6 +302,10 @@ def record(table, item_id):
         fields = {k: original[k].isoformat() if isinstance(original[k], date) else original[k]
                   for k in FIELDS[table]}
         values = validate(table, {**fields, **changes})
+        if table == "employees" and values["employment_status"] == "Inactive":
+            if db().execute("SELECT 1 FROM assets WHERE assigned_employee_id = %s LIMIT 1",
+                            (item_id,)).fetchone():
+                raise Problem("Unassign this employee's assets before making them inactive.", 409)
         if table == "assets":
             if (values["asset_status"] == "Assigned") != (original["assigned_employee_id"] is not None):
                 raise Problem("Use Assign or Unassign to change who holds the asset.", 409)

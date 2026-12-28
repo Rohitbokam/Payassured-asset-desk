@@ -73,6 +73,19 @@ class ApiTests(unittest.TestCase):
         self.assertEqual(self.client.patch(path, json={"asset_status": "Under Maintenance"}).status_code, 200)
         self.assertEqual(self.client.post(path + "/assign", json={"employee_id": employee["id"]}).status_code, 409)
 
+    def test_employee_offboarding_requires_asset_release(self):
+        employee = self.client.get("/employees?search=E101").json["data"][0]
+        path = f"/employees/{employee['id']}"
+        assigned = self.client.get(path).json["data"]["assets"]
+        self.assertTrue(assigned)
+        self.assertEqual(self.client.patch(path, json={"employment_status": "Inactive"}).status_code, 409)
+        self.assertEqual(self.client.get(path).json["data"]["employment_status"], "Active")
+        for asset in assigned:
+            self.assertEqual(self.client.post(f"/assets/{asset['id']}/unassign").status_code, 200)
+        self.assertEqual(self.client.patch(path, json={"employment_status": "Inactive"}).status_code, 200)
+        self.assertEqual(self.client.post(f"/assets/{assigned[0]['id']}/assign",
+                                         json={"employee_id": employee["id"]}).status_code, 409)
+
     def test_renewal_and_dashboard(self):
         totals = self.client.get("/dashboard/summary").json["data"]
         self.assertEqual(totals["total_assets"], 10)
