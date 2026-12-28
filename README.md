@@ -90,14 +90,35 @@ curl -X POST http://localhost:5000/employees -H 'Content-Type: application/json'
 
 ## Business rules
 
+- Employees with assigned assets cannot be made inactive. Release their devices first; assignment and offboarding lock the same employee row so concurrent API calls are serialized.
 - The database enforces unique employee codes/emails and asset IDs, date and price checks, valid seat counts, and the employee foreign key. The API locks the asset row while assigning it so two requests cannot claim the same device.
 - Monthly cost divides the cycle price by 1, 3, 6 or 12. Annual cost multiplies by 12, 4, 2 or 1. Totals exclude expired and cancelled subscriptions. Calculations use decimals and round only at output.
 - License utilization is used seats divided by purchased seats; below 50% is flagged. Estimated unused-seat cost is the monthly equivalent times the unused-seat share.
 - Renewal adds calendar months to the existing date, clamping to the destination month's last day if needed. Auto-renewal is an informational flag.
 - Alerts use today's date in Asia/Kolkata and include today through 30 days later. Retired assets don't appear in warranty alerts.
 
+## Try the workflow
+
+[Open the fictional-data demo](https://rohitbokam.github.io/Payassured-asset-desk/) and try this end-to-end scenario (reload to restore the sample state):
+
+1. Employees: search for `E101`; open Asha Rao and attempt to change status to Inactive while she holds a laptop. The edit is rejected and her status remains Active.
+2. IT Assets: open `IT-101` (Developer laptop) and choose Unassign.
+3. Return to Asha's employee record and set status to Inactive. The change now succeeds. She is no longer eligible for asset assignment.
+4. Open `IT-101` again, assign it to Mira Das, then check Mira's assigned assets and the dashboard totals.
+5. Subscriptions: open Design workspace, inspect its utilization and unused-seat cost, try entering 11 used seats out of 10, then renew after correcting the value. The renewal advances a calendar quarter.
+
+The public demo is an in-memory browser simulation. It does not connect to Flask or PostgreSQL and changes do **not** survive a reload. To test real persistence and transactions, use the local full-stack setup and run the API tests against the dedicated test database.
+
 ## Tests and limits
+
+Browser demo regression tests: `cd frontend && npm test` (Node's built-in test runner). Each test starts with fresh sample data. Build the real API-based UI with `npm run build` or the demo with `npm run build -- --mode demo --base ./`. [CI runs](https://github.com/Rohitbokam/Payassured-asset-desk/actions) check both builds, demo tests, and the Python suite with a separate PostgreSQL 16 service.
 
 Calculation tests: `python -m unittest discover -s tests`. For database integration checks, first create a separate database named `assetdesk_test`, then set `TEST_DATABASE_URL` to its URL and run the same command. The test suite initializes, clears and reseeds only that dedicated database.
 
 The full-stack app runs locally and does not include user accounts or payment processing. Do not expose it publicly with real inventory or employee data.
+
+## Case study and maintenance
+
+This was an assignment prototype, not a production rollout. The practical workflow is hardware accountability: register a device, assign it to an active employee, release it during offboarding, and monitor recurring software costs. The asset desk separates state transitions from ordinary edits so inventory cannot silently lose its assignee. PostgreSQL constraints provide a second line of defense; the browser demo mirrors the key transitions without pretending to provide persistent storage.
+
+See [CHANGELOG.md](CHANGELOG.md) for the maintenance change and verification steps. No real employees, customer usage or production performance are claimed. Authentication, authorization, audit history and backup/restore would be necessary before a real deployment.

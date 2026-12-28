@@ -57,7 +57,7 @@ function list(kind, query) {
   const search = (query.get('search') || '').toLowerCase()
   const rows = groups[kind].filter(row => Array.from(query).every(([key, val]) => {
     if (!val || key === 'sort' || key === 'order') return true
-    if (key === 'search') return [row.asset_code, row.asset_name, row.serial_number, row.subscription_name, row.service_provider, row.employee_name].join(' ').toLowerCase().includes(search)
+    if (key === 'search') return [row.asset_code, row.asset_name, row.serial_number, row.subscription_name, row.service_provider, row.employee_name, row.employee_id, row.email].join(' ').toLowerCase().includes(search)
     if (key === 'employee') return val === 'unassigned' ? !row.assigned_employee_id : row.assigned_employee_id === Number(val)
     const prefix = { employees: 'employment', assets: 'asset', subscriptions: 'subscription' }[kind]
     const field = key === 'status' || key === 'category' ? prefix + '_' + key : key
@@ -98,13 +98,22 @@ export async function demoApi(path, method = 'GET', data) {
     checkEmployee(data.employee_id)
     return Object.assign(row, { asset_status: 'Assigned', assigned_employee_id: data.employee_id })
   }
-  if (action === 'unassign') return Object.assign(row, { asset_status: 'Available', assigned_employee_id: null })
+  if (action === 'unassign') {
+    if (row.asset_status !== 'Assigned') throw new Error('This asset is not assigned.')
+    return Object.assign(row, { asset_status: 'Available', assigned_employee_id: null })
+  }
   if (action === 'renew') { renew(row); return subView(row) }
   const next = { ...row, ...data }
   const unique = kind === 'employees' ? ['employee_id', 'email'] : kind === 'assets' ? ['asset_code', 'serial_number'] : []
   if (unique.some(key => records.some(r => r !== row && String(r[key]).toLowerCase() === String(next[key]).toLowerCase()))) throw new Error('That ID, email or serial number is already in use.')
   if (kind === 'subscriptions' && (next.used_licenses > next.total_licenses || next.next_renewal_date < next.subscription_start_date)) throw new Error('Check the license counts and renewal date.')
   if (kind === 'assets' && next.warranty_expiry_date < next.purchase_date) throw new Error('Warranty expiry must follow the purchase date.')
+  if (row && kind === 'assets' && (next.asset_status === 'Assigned') !== (row.assigned_employee_id != null)) {
+    throw new Error('Use Assign or Unassign to change who holds the asset.')
+  }
+  if (row && kind === 'employees' && next.employment_status === 'Inactive' && assets.some(a => a.assigned_employee_id === row.id)) {
+    throw new Error("Unassign this employee's assets before making them inactive.")
+  }
   if (row) return Object.assign(row, next)
   if (kind === 'assets') {
     if (next.assigned_employee_id) checkEmployee(next.assigned_employee_id)

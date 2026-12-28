@@ -2,12 +2,16 @@ import React, { useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { fields, assetCategories, assetStatuses, subCategories, cycles } from './fields'
 import './style.css'
+import { demoApi } from './pages-demo.js'
+
+const isDemo = import.meta.env.MODE === 'demo'
 
 const money = value => new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR' }).format(Number(value))
 const date = value => value ? new Date(value + 'T00:00:00+05:30').toLocaleDateString('en-IN', { dateStyle: 'medium', timeZone: 'Asia/Kolkata' }) : '—'
 const pct = value => Number(value).toLocaleString('en-IN', { maximumFractionDigits: 1 }) + '%'
 
 async function api(path, method = 'GET', data) {
+  if (isDemo) return demoApi(path, method, data)
   const response = await fetch('/api' + path, {
     method, headers: data ? { 'Content-Type': 'application/json' } : {},
     body: data ? JSON.stringify(data) : undefined,
@@ -296,7 +300,7 @@ function App() {
   const links = [['', 'Dashboard'], ['employees', 'Employees'], ['assets', 'IT assets'], ['subscriptions', 'Subscriptions']]
   return <><header className="top"><a href="#/" className="brand">Asset Desk</a><nav aria-label="Main navigation">
     {links.map(([key, label]) => <a key={key} aria-current={module === key ? 'page' : undefined} href={'#/' + key}>{label}</a>)}
-  </nav></header><main>
+  </nav></header><main>{isDemo && <p className="panel muted">Demo with fictional data. Changes stay in this tab and reset on reload. No backend is connected.</p>}
     {!module ? <Dashboard /> : module === 'employees' ? <Employees /> : ['assets', 'subscriptions'].includes(module)
       ? id ? <Detail key={hash} module={module} id={id} /> : <List key={module} module={module} />
       : <p className="panel">Page not found. <a href="#/">Go to dashboard</a></p>}
